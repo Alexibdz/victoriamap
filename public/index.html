@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Calles de Victoria · Asfalto y tierra, cuadra por cuadra</title>
   <meta name="description" content="Mapa interactivo de las calles de asfalto y de tierra de Victoria, Entre Ríos, cuadra por cuadra. Trabajo colaborativo de estudiantes de la E.E.T. N° 1 y del Instituto Superior Gaspar L. Benavento.">
-  <meta name="theme-color" content="#172033">
+  <meta name="theme-color" content="#f2f5fa" data-claro="#f2f5fa" data-oscuro="#0b1222">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <script>
     // Los enlaces viejos apuntaban al mapa en la raíz (/?q=..., /?editar): se mandan directo al mapa.
@@ -14,8 +14,14 @@
   <script src="tema.js"></script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"
         integrity="sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+" crossorigin="anonymous">
+  <!-- IBM Plex Sans y Mono: la misma tipografía que el panel del mapa en compu -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap">
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="landing.css">
+  <!-- El mapa se pide de antemano: al terminar el zoom de "Ver el mapa" abre sin esperar -->
+  <link rel="prefetch" href="mapa">
 </head>
 <body>
   <div class="menu-flotante tema-menu animar" style="--i: 6">
@@ -28,12 +34,17 @@
     </div>
   </div>
 
+  <!-- Portada plana y sin brillos, pensada primero para celular: el plano real de la ciudad va de fondo detrás
+       del texto y del botón, con coordenadas, leyenda y escala calculadas en los bordes, como en un plano impreso.
+       Abajo, tres secciones numeradas separadas por líneas finas. -->
   <main class="portada">
     <section class="hero" aria-labelledby="titulo">
       <canvas id="trazado" class="trazado" aria-hidden="true"></canvas>
-      <div class="hero-contenido">
+      <span class="hero-coords animar" style="--i: 5" id="coordenadas">32°37′ S · 60°09′ O</span>
+
+      <div class="hero-texto">
         <p class="eyebrow animar" style="--i: 0">Victoria · Entre Ríos</p>
-        <h1 id="titulo" class="animar" style="--i: 1">Calles de Victoria</h1>
+        <h1 id="titulo" class="animar" style="--i: 1">Calles de <span>Victoria</span></h1>
         <p class="bajada animar" style="--i: 2">Mapa para ver qué calles tienen asfalto y cuáles no.</p>
         <a class="cta animar" style="--i: 3" href="mapa">
           Ver el mapa
@@ -46,17 +57,23 @@
           <div class="cifra-tierra"><dt>tierra</dt><dd id="cifra-tierra">—</dd></div>
         </dl>
       </div>
+
+      <div class="hero-pie animar" style="--i: 5" aria-hidden="true">
+        <span class="leyenda"><span class="muestra muestra-asfalto"></span>Asfalto</span>
+        <span class="leyenda"><span class="muestra muestra-tierra"></span>Tierra</span>
+        <span class="escala" id="escala" hidden><span class="escala-barra" id="escala-barra"></span><span id="escala-texto"></span></span>
+      </div>
     </section>
 
     <section class="bloques" aria-label="Sobre el proyecto">
       <article class="bloque animar" style="--i: 5">
-        <h2><i class="bi bi-map" aria-hidden="true"></i> El proyecto</h2>
+        <h2><span class="num">01</span> El proyecto</h2>
         <p>Relevamos las calles de la ciudad para saber cuáles están asfaltadas y cuáles son de tierra.
           El resultado es un mapa abierto que cualquiera puede consultar tanto desde la web como desde el celular.</p>
       </article>
 
       <article class="bloque animar" style="--i: 6">
-        <h2><i class="bi bi-clipboard-data" aria-hidden="true"></i> Cómo se hizo</h2>
+        <h2><span class="num">02</span> Cómo se hizo</h2>
         <ul class="pasos">
           <li><strong>Relevamiento:</strong> estudiantes de la E.E.T. N° 1 "Dr. Pedro Radio" relevaron la
             ciudad por zonas; parte se verificó en las calles y parte con imágenes satelitales.</li>
@@ -65,11 +82,11 @@
       </article>
 
       <article class="bloque bloque-colaborativo animar" style="--i: 7">
-        <h2><i class="bi bi-people" aria-hidden="true"></i> Trabajo colaborativo</h2>
+        <h2><span class="num">03</span> Trabajo colaborativo</h2>
         <div class="colaborativo">
           <div class="logos">
-            <img src="img/logo-gaspar-benavento.jpg" alt="Instituto Superior Gaspar L. Benavento" width="56" height="56">
-            <img src="img/logo-eet1-victoria.png" alt="Escuela de Educación Técnica N° 1 de Victoria, Entre Ríos" width="56" height="56">
+            <img src="img/logo-gaspar-benavento.jpg" alt="Instituto Superior Gaspar L. Benavento" width="52" height="52">
+            <img src="img/logo-eet1-victoria.png" alt="Escuela de Educación Técnica N° 1 de Victoria, Entre Ríos" width="52" height="52">
           </div>
           <p><strong>Alumnos ISGB:</strong> Gabriel Benitez y Alexis Artaza.</p>
         </div>

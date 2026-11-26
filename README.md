@@ -1,12 +1,12 @@
 <!--
   NOTA PARA AGENTES DE IA (Copilot, Claude, Codex, Cursor, etc.):
-  - Antes de tocar el proyecto, leé .github/copilot-instructions.md (reglas, arquitectura, qué no romper)
-    y la bitácora en docs/ (por qué se tomó cada decisión).
+  - Antes de tocar el proyecto, leé .github/copilot-instructions.md (reglas, arquitectura, qué no romper
+    y por qué se tomó cada decisión).
   - No cambies las restricciones (sitio estático, sin base de datos, sin frameworks) sin que lo pida el dueño.
   - No publiques (vercel --prod) ni hagas push por tu cuenta: el dueño revisa en localhost (npm run dev).
   - No hay pruebas automáticas (el dueño las pidió fuera): se revisa a mano en `npm run dev`.
-  - OBLIGATORIO: documentá cada cambio y cada decisión en los .md (bitácora en docs/ e instrucciones),
-    para que el dueño, cuando retome el proyecto, pueda ver qué se hizo y por qué.
+  - OBLIGATORIO: documentá lo que se hizo (no los pedidos ni los prompts) en .github/copilot-instructions.md
+    y README.md, para que el dueño, cuando retome el proyecto, pueda ver qué se hizo y por qué.
 -->
 
 # Calles de Victoria
@@ -30,7 +30,8 @@ Proyecto realizado con ayuda de inteligencia artificial.
 ## Qué hace
 
 - **Portada** (`index.html`): presenta el proyecto, las cifras y el trabajo colaborativo, con el botón
-  "Ver el mapa". El mapa está en `mapa.html`, que se abre como **`/mapa`** (URLs limpias: `cleanUrls` en Vercel y lo mismo en `npm run dev`).
+  "Ver el mapa". Diseño plano en azules, pensado primero para celular, con el plano real de la ciudad de fondo;
+  al tocar "Ver el mapa", la vista hace zoom hacia el centro de la ciudad y el mapa abre alejándose desde bien cerca. El mapa está en `mapa.html`, que se abre como **`/mapa`** (URLs limpias: `cleanUrls` en Vercel y lo mismo en `npm run dev`).
 - Tema claro u oscuro según el dispositivo, con opción de elegirlo a mano.
 - Muestra u oculta la capa de asfalto y la de tierra.
 - Cuenta las calles de cada capa (y también cuadras y kilómetros, con desglose verificada / satelital).
@@ -53,14 +54,11 @@ y volver a publicar.
 ## Documentación
 
 > **Si trabajás con un agente de IA** (Copilot, Claude, etc.): las reglas para no romper el proyecto están en
-> `.github/copilot-instructions.md` (también enlazadas desde `AGENTS.md` y `CLAUDE.md`). Cada cambio y cada
-> decisión se documenta en la bitácora de `docs/`, así quien retome el proyecto entiende qué se hizo y por qué.
+> `.github/copilot-instructions.md` (también enlazadas desde `AGENTS.md` y `CLAUDE.md`). Lo que se hace y por qué
+> se documenta ahí y en este README (no los pedidos), así quien retome el proyecto entiende las decisiones.
 
 - [`.github/copilot-instructions.md`](.github/copilot-instructions.md): arquitectura, modelo de datos, convenciones y
   precauciones. GitHub Copilot lo carga solo; Claude Code lo lee a través de `CLAUDE.md`.
-- [`docs/sesion-2026-11-16.md`](docs/sesion-2026-11-16.md): cómo se armó la primera versión, decisiones y pendientes.
-- [`docs/sesion-2026-11-20.md`](docs/sesion-2026-11-20.md): mejoras de claridad, búsqueda, compartir y móvil.
-- [`docs/sesion-2026-11-21.md`](docs/sesion-2026-11-21.md): portada (landing) y mapa movido a `mapa.html`.
 
 ## Estructura
 

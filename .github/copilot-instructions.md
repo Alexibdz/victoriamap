@@ -1,12 +1,12 @@
 <!--
   NOTA PARA AGENTES DE IA (Copilot, Claude, Codex, Cursor, etc.):
-  - Antes de tocar el proyecto, leé .github/copilot-instructions.md (reglas, arquitectura, qué no romper)
-    y la bitácora en docs/ (por qué se tomó cada decisión).
+  - Antes de tocar el proyecto, leé .github/copilot-instructions.md (reglas, arquitectura, qué no romper
+    y por qué se tomó cada decisión).
   - No cambies las restricciones (sitio estático, sin base de datos, sin frameworks) sin que lo pida el dueño.
   - No publiques (vercel --prod) ni hagas push por tu cuenta: el dueño revisa en localhost (npm run dev).
   - No hay pruebas automáticas (el dueño las pidió fuera): se revisa a mano en `npm run dev`.
-  - OBLIGATORIO: documentá cada cambio y cada decisión en los .md (bitácora en docs/ e instrucciones),
-    para que el dueño, cuando retome el proyecto, pueda ver qué se hizo y por qué.
+  - OBLIGATORIO: documentá lo que se hizo (no los pedidos ni los prompts) en .github/copilot-instructions.md
+    y README.md, para que el dueño, cuando retome el proyecto, pueda ver qué se hizo y por qué.
 -->
 
 # Instrucciones del proyecto: Calles de Victoria
@@ -15,19 +15,18 @@ Mapa web que muestra las calles de **asfalto** y de **tierra** de Victoria (Entr
 sobre Leaflet. Funciona como expositor: sitio estático publicado en Vercel, **sin base de datos**.
 
 - Producción: https://victoriamap.vercel.app
-- Historia y decisiones del proyecto: [docs/sesion-2026-11-16.md](../docs/sesion-2026-11-16.md),
-  [docs/sesion-2026-11-20.md](../docs/sesion-2026-11-20.md) y [docs/sesion-2026-11-21.md](../docs/sesion-2026-11-21.md)
 
 ## Si sos un agente de IA (leé esto primero)
 
-1. Leé este archivo entero y la bitácora en `docs/` antes de cambiar nada: ahí está por qué el proyecto es así.
+1. Leé este archivo entero antes de cambiar nada: ahí está por qué el proyecto es así.
 2. Respetá "Qué tiene que seguir funcionando" y "Restricciones". Si un pedido las contradice, avisá y preguntá.
 3. Al terminar: se probó a mano en compu y a ancho de celular, y queda corriendo en `npm run dev` para que lo revise
    el dueño. **No publiques ni hagas push** salvo que el dueño lo pida explícitamente para ese cambio.
-4. **Documentá en los `.md` todo lo que hagas** (esto es obligatorio, no opcional):
-   - En `docs/`, agregá una sección a la bitácora del día o creá `docs/sesion-AAAA-MM-DD.md`, con el pedido
-     (citado), qué se hizo, qué se decidió y **por qué**, problemas encontrados y cómo verificaste.
-   - Si cambia el comportamiento, la arquitectura o una regla, actualizá este archivo y el `README.md`.
+4. **Documentá lo que hiciste** (esto es obligatorio, no opcional) en este archivo y en el `README.md`:
+   - Qué se hizo, qué se decidió y **por qué**, y las precauciones que deje (problemas encontrados, cosas que no hay
+     que romper). Breve y en el lugar que corresponda (la sección de la función, "Cuidado con", etc.).
+   - **No se documentan los pedidos ni los prompts** (nada de citas de lo que se pidió): solo lo que se hizo.
+   - No hay carpeta `docs/` ni bitácoras por sesión (el dueño las sacó).
    - Así el dueño (y cualquier otro agente) puede retomar el proyecto y entender las decisiones tomadas.
 5. Pasale esta misma regla a cualquier otro agente o persona con la que trabajes en el proyecto.
 
@@ -45,7 +44,7 @@ sobre Leaflet. Funciona como expositor: sitio estático publicado en Vercel, **s
    ningún archivo (p. ej. Suipacha). **Solo existe en modo edición** (`?editar`): ahí se ve en gris punteado,
    se selecciona y se **pinta** como asfalto o tierra; desde ese momento es un tramo normal de esa capa.
    En el expositor no se dibuja y **no tiene tarjeta ni interruptor** (el dueño la pidió fuera del panel).
-   **Panel** (rediseño del 21/11, ver bitácora): **chips de capas** siempre visibles (Asfalto N · Tierra N · ✓/○
+   **Panel** (rediseño del 21/11): **chips de capas** siempre visibles (Asfalto N · Tierra N · ✓/○
    Verificadas) y una **tarjeta**: encabezado "Calles de Victoria" con subtítulo "Asfalto y tierra · ━ verificada
    ┅ satelital" (la leyenda reemplazó a "Entre Ríos") y botón ⌃/⌄. **Arranca cerrado** con el **gráfico** (barra por
    longitud, "N % asfaltado" / "N % de tierra" y "Relevamiento realizado hasta el …"). **Abierto** agrega el
@@ -85,6 +84,20 @@ sobre Leaflet. Funciona como expositor: sitio estático publicado en Vercel, **s
     La superficie (**12–15 km² de ciudad**, Victoria con los alrededores sobre las rutas) es una **estimación fija del
     dueño** en `index.html`: no se calcula (las cuadras relevadas cubren ~6,9 km²; se quitó "139,9 km relevados").
     Los enlaces viejos a la raíz con `?q=` o `?editar` se redirigen a `mapa`.
+    **Estética de la portada** (26/11): **plana y sin "brillos"** (nada de degradés, vidrio, auroras ni
+    resplandores: el dueño no quiere que "parezca IA"), en **azules** (asfalto azul, tierra **celeste solo en la
+    portada**; en el mapa sigue naranja), IBM Plex Sans/Mono. El **plano real de la ciudad va de fondo, detrás del
+    botón** (el dueño lo quiere ahí, no en un recuadro aparte), con coordenadas, leyenda y escala calculadas en los
+    bordes. Secciones numeradas 01–03 separadas por líneas. CSS escrito **primero para celular**. La meta
+    `theme-color` toma `data-claro` / `data-oscuro` (lo aplica `tema.js`).
+    **"Ver el mapa" hace zoom**: el plano de fondo se agranda hacia el **centro de Victoria** (×9 en **0,4 s**,
+    redibujado en cada cuadro con `pintarZoom()`), los textos se desvanecen y se abre `/mapa` (`irAlMapa()` en
+    `landing.js`). El **mapa hace el efecto opuesto**: se ve como si arrancara en zoom 18 (escala ~50 m) y se alejara en
+    1 s hasta la vista inicial de compu o celular (`LLEGADA_CON_ZOOM` + `entrarDesdePortada()` en `app.js`, avisado por
+    la portada con `sessionStorage` `victoriamap:entrada-zoom`). **Leaflet no se mueve** (animarlo iba a tirones): el
+    mapa ya está en la vista final y se anima una copia liviana (canvas `.entrada-zoom` con 4 `Path2D` + escala CSS
+    del fondo) que se saca al terminar. Sin efecto con "reducir movimiento", con `?q=`, al entrar directo o
+    al abrir en otra pestaña; `pageshow` restablece la portada al volver con "Atrás".
 11. **Tema claro / oscuro** en las dos páginas: por defecto **automático** (según el dispositivo). El selector es
     **un solo botón redondo** con el ícono de la opción elegida; al tocarlo se despliegan Automático / Claro /
     Oscuro (`public/tema.js` + `public/tema.css`). Va **arriba a la izquierda** en las dos páginas; en el mapa, al lado del panel
@@ -258,5 +271,5 @@ npm run data           # regenera TODO public/data/ desde dataset/ — ver adver
 ## Antes de dar un cambio por terminado
 
 1. Probalo a mano en `npm run dev`, en compu y a ancho de celular (≤ 720 px): sin scroll horizontal y con el panel usable.
-2. Si cambia el comportamiento, actualizá este archivo, `README.md` y la bitácora en `docs/`.
+2. Si cambia el comportamiento, actualizá este archivo y `README.md` (lo que se hizo, no el pedido).
 3. Dejalo corriendo en `npm run dev` para que lo audite el dueño. No publiques.

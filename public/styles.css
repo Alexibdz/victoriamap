@@ -1189,3 +1189,14 @@ kbd {
   /* Los avisos aparecen arriba del panel */
   .toast { left: 50%; bottom: calc(var(--sheet-h) + 10px); }
 }
+
+/* Llegada desde la portada (app.js, entrarDesdePortada): copia liviana de las calles que se aleja desde el zoom
+   más cercano. Va encima de los mosaicos y de las calles, debajo de los controles; no recibe toques. */
+.entrada-zoom {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 450;
+  pointer-events: none;
+}

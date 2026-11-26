@@ -32,7 +32,8 @@
     raiz.dataset.tema = tema;
     raiz.style.colorScheme = tema === 'oscuro' ? 'dark' : 'light';
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = tema === 'oscuro' ? '#10141c' : '#f6f7f9';
+    // Cada página puede fijar sus colores con data-claro / data-oscuro en la meta (la portada usa azules).
+    if (meta) meta.content = tema === 'oscuro' ? (meta.dataset.oscuro || '#10141c') : (meta.dataset.claro || '#f6f7f9');
     document.querySelectorAll('[data-tema-opcion]').forEach((b) => {
       b.setAttribute('aria-checked', String(b.dataset.temaOpcion === preferencia));
     });

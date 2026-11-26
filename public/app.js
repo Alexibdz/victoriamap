@@ -22,6 +22,21 @@ const CLAVE_PREFS = 'victoriamap:prefs:v1';
 // Expositor: por defecto solo se mira y se busca. Con ?editar en la URL aparecen la selección de calles,
 // mover/pintar, deshacer y descargas.
 const EDICION = new URLSearchParams(window.location.search).has('editar');
+/**
+ * ¿Se llegó desde la portada tocando "Ver el mapa"? La portada deja una marca en sessionStorage (se usa una sola vez
+ * y vence a los 15 s). Se lee antes de crear el mapa para que nazca ya en el zoom cercano, sin un instante alejado.
+ * Sin efecto con "reducir movimiento", si no hay almacenamiento o si el enlace trae una búsqueda (?q=).
+ */
+const LLEGADA_CON_ZOOM = (() => {
+  let marca = 0;
+  try {
+    marca = Number(sessionStorage.getItem('victoriamap:entrada-zoom'));
+    sessionStorage.removeItem('victoriamap:entrada-zoom');
+  } catch { return false; }
+  return Boolean(marca) && Date.now() - marca < 15000
+    && !new URLSearchParams(window.location.search).has('q')
+    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+})();
 const VISTA_INICIAL = { centro: [-32.62, -60.155] }; // el zoom inicial es zoomMinimo()
 const ANCHO_CALLE_M = 10;    // ancho con el que se "pinta" la calle; a zoom alto cubre la calzada del mapa
 // Zoom más alejado permitido (y vista inicial): en compu escala ~300 m (15); en celular ~500 m (14),
@@ -163,6 +178,9 @@ const map = L.map('map', {
   wheelPxPerZoomLevel: 120,
 })
   .setView(VISTA_INICIAL.centro, ZOOM_MIN);
+// Llegando desde la portada, el fondo arranca oculto: lo muestra la animación de entrada (entrarDesdePortada), así
+// no se ve un instante la vista alejada antes de que arranque desde bien cerca.
+if (LLEGADA_CON_ZOOM) map.getPane('tilePane').style.opacity = '0';
 
 // Botones + y −: en vez del salto de un nivel, un vuelo corto hasta el zoom siguiente (salvo "reducir movimiento").
 // Se reemplazan antes de agregar el control, porque Leaflet engancha los clics al agregarlo.
@@ -212,10 +230,13 @@ let idsDibujados = new Set();
 const paleta = () => (estado.fondo === 'mapa' && temaOscuro() ? PALETAS.oscuro : PALETAS[estado.fondo] ?? PALETAS.mapa);
 
 /** Ancho en píxeles de una calle de ANCHO_CALLE_M metros al zoom actual (mínimo 3 px para la vista general). */
-function anchoCalle() {
-  const metrosPorPixel = (40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 2 ** (map.getZoom() + 8);
+function anchoCalle(zoom = map.getZoom()) {
+  const metrosPorPixel = (40075016.686 * Math.cos((map.getCenter().lat * Math.PI) / 180)) / 2 ** (zoom + 8);
   return Math.min(36, Math.max(3, ANCHO_CALLE_M / metrosPorPixel));
 }
+
+/** Punteado de las cuadras satelitales y sin clasificar para un ancho dado (el mismo que usa `estilo`). */
+const punteadoPara = (base) => [Math.round(base * 1.4 + 3), Math.round(base + 3)];
 
 function estilo(t, resaltado = false) {
   const pendiente = t.capa === SIN;
@@ -225,7 +246,7 @@ function estilo(t, resaltado = false) {
     color: paleta()[t.capa],
     weight: resaltado || estado.seleccion.has(t.id) ? base + 2 : base,
     opacity: 1,
-    dashArray: punteado ? `${Math.round(base * 1.4 + 3)} ${Math.round(base + 3)}` : null,
+    dashArray: punteado ? punteadoPara(base).join(' ') : null,
     lineCap: punteado ? 'butt' : 'round',
     lineJoin: 'round',
   };
@@ -679,6 +700,109 @@ async function compartirBusqueda() {
   } catch (error) {
     if (error.name !== 'AbortError') toast('No se pudo compartir el enlace. Podés copiarlo desde la barra de direcciones.');
   }
+}
+
+/**
+ * Llegada desde la portada ("Ver el mapa", ver LLEGADA_CON_ZOOM): el efecto opuesto al zoom de la portada. Se ve como
+ * si el mapa arrancara en el zoom más cercano (ZOOM_MAX, escala ~50 m) sobre el centro de Victoria y se alejara en 1 s
+ * hasta la vista inicial de siempre (la de compu o la de celular).
+ *
+ * Para que vaya fluido, Leaflet NO se mueve: el mapa ya está en su vista final y lo que se anima es una copia liviana.
+ *  - Las calles se dibujan en un canvas propio encima del mapa, con un trazo por color y tipo de línea (4 por cuadro),
+ *    con el ancho y el punteado que tendrían en cada zoom intermedio. (Animar Leaflet con flyTo obligaba a recalcular
+ *    y redibujar las ~1.400 cuadras una por una en cada cuadro, y se veía a los tirones.)
+ *  - El fondo (mosaicos) se agranda con una transformación CSS, que la hace la placa de video.
+ *  - Al terminar se saca la copia: debajo está el mapa real en la misma posición, así que el cambio no se nota.
+ *    Los nombres aparecen con un fundido.
+ * Devuelve false si no corresponde (y el mapa abre normal).
+ */
+const ENTRADA_MS = 1000;
+
+function entrarDesdePortada() {
+  if (!LLEGADA_CON_ZOOM) return false;
+  verTodaLaCiudad(false); // el mapa real queda en la vista inicial de este ancho de pantalla
+  const contenedor = map.getContainer();
+  const tamano = map.getSize();
+  const centro = tamano.divideBy(2);
+  const zoomFinal = map.getZoom();
+
+  // Las cuadras visibles, en píxeles de la vista final, agrupadas por color y tipo de línea. Cada grupo es un Path2D
+  // armado una sola vez: en cada cuadro solo cambia la escala (armarlo de nuevo por cuadro era lo que más pesaba).
+  const grupos = new Map();
+  for (const t of estado.tramos.values()) {
+    if (!map.hasLayer(t.layer)) continue;
+    const { color, dashArray } = estilo(t);
+    const clave = `${color}|${dashArray ? 'p' : 'c'}`;
+    if (!grupos.has(clave)) grupos.set(clave, { color, punteado: Boolean(dashArray), trazo: new Path2D() });
+    const { trazo } = grupos.get(clave);
+    const latlngs = t.layer.getLatLngs();
+    for (const linea of Array.isArray(latlngs[0]) ? latlngs : [latlngs]) {
+      linea.forEach((ll, j) => {
+        const pt = map.latLngToContainerPoint(ll);
+        if (j) trazo.lineTo(pt.x, pt.y);
+        else trazo.moveTo(pt.x, pt.y);
+      });
+    }
+  }
+
+  const canvas = document.createElement('canvas');
+  canvas.className = 'entrada-zoom';
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(tamano.x * dpr);
+  canvas.height = Math.round(tamano.y * dpr);
+  contenedor.append(canvas);
+  const ctx = canvas.getContext('2d');
+
+  // Mientras dura, se ocultan las calles, halos y nombres reales; el fondo se agranda alrededor del centro.
+  const panes = ['overlayPane', 'halos', 'etiquetas', 'markerPane'].map((n) => map.getPane(n));
+  panes.forEach((pane) => { pane.style.opacity = '0'; });
+  const mosaicos = map.getPane('tilePane');
+  const origen = map.containerPointToLayerPoint(centro);
+  mosaicos.style.transformOrigin = `${origen.x}px ${origen.y}px`;
+  mosaicos.style.willChange = 'transform'; // capa propia: la escala la hace la placa de video
+  mosaicos.style.opacity = '';
+
+  const pintar = (zoom) => {
+    const s = 2 ** (zoom - zoomFinal);
+    mosaicos.style.transform = `scale(${s})`;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(dpr * s, 0, 0, dpr * s, dpr * centro.x * (1 - s), dpr * centro.y * (1 - s));
+    const base = anchoCalle(zoom);
+    for (const { color, punteado, trazo } of grupos.values()) {
+      ctx.strokeStyle = color;
+      ctx.lineWidth = base / s; // el canvas está escalado: así en pantalla mide `base`
+      ctx.lineCap = punteado ? 'butt' : 'round';
+      ctx.lineJoin = 'round';
+      ctx.setLineDash(punteado ? punteadoPara(base).map((v) => v / s) : []);
+      ctx.stroke(trazo);
+    }
+  };
+
+  const terminar = () => {
+    canvas.remove();
+    mosaicos.style.transform = '';
+    mosaicos.style.transformOrigin = '';
+    mosaicos.style.willChange = '';
+    panes.forEach((pane) => { pane.style.opacity = ''; });
+    const etiquetas = map.getPane('etiquetas');
+    etiquetas.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 350, easing: 'ease' });
+  };
+
+  // Se muestra ya la vista cercana, quieta. El alejamiento arranca dos cuadros después: en el primero el mapa termina
+  // de armarse (nombres, primer dibujo de Leaflet), que es pesado, y si la animación arrancara ahí empezaría a tirones.
+  pintar(ZOOM_MAX);
+  let inicio = 0;
+  const paso = (ahora) => {
+    if (!inicio) inicio = ahora;
+    const t = Math.min(1, (ahora - inicio) / ENTRADA_MS);
+    const e = 1 - (1 - t) ** 3; // rápido al principio y frena al llegar
+    pintar(ZOOM_MAX - (ZOOM_MAX - zoomFinal) * e);
+    if (t < 1) requestAnimationFrame(paso);
+    else terminar();
+  };
+  requestAnimationFrame(() => requestAnimationFrame(paso));
+  return true;
 }
 
 function verTodaLaCiudad(animar = true) {
@@ -1257,6 +1381,7 @@ async function iniciar() {
     await cargarDatos();
   } catch (error) {
     console.error(error);
+    map.getPane('tilePane').style.opacity = ''; // por si venía de la portada con el fondo oculto
     mostrarError('No se pudieron cargar las capas. Revisá que existan public/data/asfalto.geojson y public/data/tierra.geojson.');
     return;
   }
@@ -1275,8 +1400,8 @@ async function iniciar() {
     abrirBusqueda(true, false); // un enlace con búsqueda abre el panel para mostrar el resultado
     $('#busqueda').value = consulta;
     await buscar(consulta);
-  } else {
-    verTodaLaCiudad(false); // la primera vista aparece directo, sin vuelo
+  } else if (!entrarDesdePortada()) {
+    verTodaLaCiudad(false); // la primera vista aparece directo, sin vuelo (salvo al llegar desde la portada)
   }
   render();
 }
